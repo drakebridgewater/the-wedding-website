@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     'drive_sync.apps.DriveSyncConfig',
     'dashboard.apps.DashboardConfig',
     'activity.apps.ActivityConfig',
+    'sso.apps.SsoConfig',
 ]
 
 MIDDLEWARE = [
@@ -78,6 +79,26 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
+
+# ── Single sign-on through Authelia + lldap (see sso/ and README "Sign-in") ──
+# Off by default so a deploy without the Traefik/Authelia pieces keeps the
+# old password login. Guest pages never need a login either way.
+SSO_ENABLED = False
+SSO_SITE_URL = 'https://wedding.bridgewater.digital'
+AUTHELIA_INTERNAL_URL = 'http://authelia:9091'
+AUTHELIA_AUTHZ_PATH = '/api/authz/forward-auth'  # Authelia >= 4.38
+AUTHELIA_PUBLIC_URL = 'https://authelia.bridgewater.digital'
+AUTHELIA_SESSION_COOKIE = 'authelia_session'
+# lldap groups allowed into the planning pages. Every allowed user is staff.
+SSO_ALLOWED_GROUPS = ['wedding-admins']
+# Groups that also get Django superuser (full /admin/). Empty = everyone allowed.
+SSO_SUPERUSER_GROUPS = []
+# Django session length after an Authelia sign-in. When it lapses the next
+# planning page bounces through Authelia again (silently if that session is
+# still alive), so removing someone in lldap takes effect within this window.
+SSO_SESSION_AGE = 60 * 60 * 12
+# Break-glass: keep the Django username/password form working with SSO on.
+PASSWORD_LOGIN_ENABLED = False
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},

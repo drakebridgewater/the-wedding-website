@@ -1,0 +1,23 @@
+# Merge into Authelia's configuration.yml -> access_control.rules, ABOVE any
+# catch-all rule for *.bridgewater.digital (rules are first match).
+#
+# Only /sso/ on the wedding site is ever sent to Authelia (see the
+# wedding-sso router in docker-compose.yml). Guest pages never hit Authelia.
+access_control:
+  rules:
+    - domain:
+        - wedding.bridgewater.digital
+        - wedding.drakebridgewater.com
+      resources:
+        - '^/sso/'
+      subject:
+        - 'group:wedding-admins'
+      policy: two_factor   # or one_factor, to match your other admin apps
+    # Signed in but not in the group: let them through to Django, which shows
+    # a friendly "no access" page instead of Authelia's 403.
+    - domain:
+        - wedding.bridgewater.digital
+        - wedding.drakebridgewater.com
+      resources:
+        - '^/sso/'
+      policy: one_factor

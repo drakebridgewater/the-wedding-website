@@ -157,6 +157,10 @@ seating, schedule, music, guests, public
 | `config/settings/local.py` | DEBUG=True, SQLite by default (Postgres if `PGHOST`/`DB_HOST` set), console email, Vite dev mode |
 | `config/settings/production.py` | DEBUG=False, reads `.env` via `django-environ`, Whitenoise middleware, SMTP if `EMAIL_HOST` set |
 
+**Sign-in:** `sso/` handles lldap + Authelia. It verifies the visitor by calling Authelia's `/api/authz/forward-auth` with their cookie and never trusts `Remote-*` headers. Off unless `SSO_ENABLED=true`. Only `/sso/` is routed through Authelia (Traefik router `wedding-sso`); guest pages must stay public.
+
+**Activity feed:** `activity/` records `ActivityEvent` rows from model signals (`activity/signals.py`). Use `instance.save()` rather than queryset `.update()` for changes that should appear in the feed, and wrap background jobs in `activity.context.acting_as(...)`.
+
 `manage.py` defaults to `config.settings.local`. Production sets `DJANGO_SETTINGS_MODULE=config.settings.production`.
 
 ### Wedding-specific defaults (override in env / `local.py`)

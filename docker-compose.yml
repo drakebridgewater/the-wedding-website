@@ -69,6 +69,14 @@ services:
       - WEDDINGSHARE_URL=${WEDDINGSHARE_URL}
       - WEDDING_CC_LIST=${WEDDING_CC_LIST}
       - WEDDING_WEBSITE_URL=${WEDDING_WEBSITE_URL}
+      # Single sign-on for the planning pages (Authelia + lldap). Off until set.
+      - SSO_ENABLED=${SSO_ENABLED:-false}
+      - SSO_ALLOWED_GROUPS=${SSO_ALLOWED_GROUPS:-wedding-admins}
+      - SSO_SUPERUSER_GROUPS
+      - SSO_SESSION_AGE
+      - PASSWORD_LOGIN_ENABLED
+      - AUTHELIA_INTERNAL_URL=${AUTHELIA_INTERNAL_URL:-http://authelia:9091}
+      - AUTHELIA_PUBLIC_URL=${AUTHELIA_PUBLIC_URL:-https://authelia.bridgewater.digital}
     ports:
       - "${APP_PORT:-8080}:8080"
     volumes:
@@ -84,6 +92,17 @@ services:
       - "traefik.http.routers.wedding.tls=true"
       - "traefik.http.routers.wedding.middlewares=default-no-auth@file,wedding-canonical"
       - "traefik.http.services.wedding.loadbalancer.server.port=8080"
+
+      # ── Sign-in router: ONLY /sso/ goes through Authelia ──
+      # Everything else (guest pages, RSVP, registry) stays on the public
+      # router above. Django asks Authelia itself who the visitor is, so it
+      # never trusts Remote-* headers. Same pattern as family-hub / on-track.
+      - "traefik.http.routers.wedding-sso.rule=(Host(`wedding.bridgewater.digital`) || Host(`wedding.drakebridgewater.com`)) && PathPrefix(`/sso/`)"
+      - "traefik.http.routers.wedding-sso.priority=100"
+      - "traefik.http.routers.wedding-sso.entryPoints=https"
+      - "traefik.http.routers.wedding-sso.tls=true"
+      - "traefik.http.routers.wedding-sso.middlewares=wedding-canonical,${AUTHELIA_MIDDLEWARE:-default-secure@file}"
+      - "traefik.http.routers.wedding-sso.service=wedding"
 
       # Match the entrypoint name to your static config (often "http" or "web").
       - "traefik.http.routers.wedding-http.rule=Host(`wedding.bridgewater.digital`) || Host(`wedding.drakebridgewater.com`)"

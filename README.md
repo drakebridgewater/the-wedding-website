@@ -118,7 +118,19 @@ The nav links to a self-hosted [WeddingShare](https://github.com/Cirx08/WeddingS
 
 ## The Planning Platform
 
-All planning pages require login (Django auth at `/accounts/login/`).
+All planning pages require login. Guests never log in: every public page, the RSVP name lookup and the honeymoon fund stay open to anyone.
+
+### Sign-in (lldap + Authelia)
+
+With `SSO_ENABLED=true`, `/accounts/login/` sends you to `/sso/login/`. Traefik puts **only** `/sso/` behind the Authelia middleware (router `wedding-sso`, priority 100); every other path stays on the public `wedding` router, so guests never see Authelia.
+
+Django never trusts `Remote-*` headers. On `/sso/login/` it asks Authelia directly (`AUTHELIA_INTERNAL_URL/api/authz/forward-auth`, passing your `authelia_session` cookie), and only a 200 with `Remote-User` signs you in. Users in `SSO_ALLOWED_GROUPS` (default `wedding-admins`) get a staff account, matched by username then email; the first SSO sign-in links an existing account with the same email. Logout ends both the Django and the Authelia session.
+
+Rollout: deploy with `SSO_ENABLED=false` (no change), add the rule in `deploy/authelia-access-control.yml` to Authelia, add your lldap users to the group, then flip `SSO_ENABLED=true`. **Rollback:** set `SSO_ENABLED=false` and redeploy; the password login is back. `PASSWORD_LOGIN_ENABLED=true` keeps the password form as a break-glass while SSO is on.
+
+### Activity feed
+
+The dashboard's **Recent activity** section lists RSVPs, guest comments, honeymoon fund messages, invitation sends and opens, questions, task and vendor changes and budget payments, newest first, with a "new since your last visit" count and filters. Events are recorded at write time by signals in `activity/` (`ActivityEvent`). Bursts (a batch of invitations, a Todoist sync) collapse into one row. `manage.py backfill_activity` seeds history from existing data once; the container entrypoint runs it on start and it skips itself after the first run.
 
 ### Dashboard (`/dashboard/`)
 

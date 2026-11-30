@@ -105,3 +105,17 @@ PINTEREST_BOARD_ID = env('PINTEREST_BOARD_ID', default='')
 # persisted data volume (mounted at /app/data in docker-compose) to survive
 # container recreation.
 PINTEREST_TOKEN_PATH = env('PINTEREST_TOKEN_PATH', default=str(BASE_DIR / 'data' / '.pinterest-token'))
+
+# Single sign-on (Authelia + lldap)
+SSO_ENABLED = env.bool('SSO_ENABLED', default=False)
+SSO_SITE_URL = env('SSO_SITE_URL', default=SSO_SITE_URL)
+AUTHELIA_INTERNAL_URL = env('AUTHELIA_INTERNAL_URL', default=AUTHELIA_INTERNAL_URL)
+AUTHELIA_AUTHZ_PATH = env('AUTHELIA_AUTHZ_PATH', default=AUTHELIA_AUTHZ_PATH)
+AUTHELIA_PUBLIC_URL = env('AUTHELIA_PUBLIC_URL', default=AUTHELIA_PUBLIC_URL)
+AUTHELIA_SESSION_COOKIE = env('AUTHELIA_SESSION_COOKIE', default=AUTHELIA_SESSION_COOKIE)
+SSO_ALLOWED_GROUPS = env.list('SSO_ALLOWED_GROUPS', default=SSO_ALLOWED_GROUPS)
+SSO_SUPERUSER_GROUPS = env.list('SSO_SUPERUSER_GROUPS', default=SSO_SUPERUSER_GROUPS)
+SSO_SESSION_AGE = env.int('SSO_SESSION_AGE', default=SSO_SESSION_AGE)
+PASSWORD_LOGIN_ENABLED = env.bool('PASSWORD_LOGIN_ENABLED', default=not SSO_ENABLED)
+if SSO_ENABLED:
+    LOGIN_URL = '/sso/login/'

@@ -3,8 +3,15 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 
+from sso import views as sso_views
+
 
 urlpatterns = [
+    # Sign-in routes come first so they win over the stock auth/admin ones.
+    path('', include('sso.urls')),
+    path('accounts/login/', sso_views.login_entry, name='login'),
+    path('accounts/logout/', sso_views.logout_view, name='logout'),
+    path('admin/login/', sso_views.login_entry),
     path('', include('wedding.urls')),
     path('', include('guests.urls')),
     path('', include('dashboard.urls')),
