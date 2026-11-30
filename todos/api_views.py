@@ -139,8 +139,11 @@ def todo_complete(request, task_id):
             status=status.HTTP_502_BAD_GATEWAY,
         )
 
-    Task.objects.filter(
+    # save() rather than .update() so the activity feed records the completion.
+    for task in Task.objects.filter(
         provider=provider.get_active_provider(),
         external_id=task_id,
-    ).update(status=2)
+    ).exclude(status=2):
+        task.status = 2
+        task.save(update_fields=['status', 'last_synced'])
     return Response(provider.serialize_task(result) if isinstance(result, dict) else {'status': 'completed'})

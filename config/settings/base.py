@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     'ideas.apps.IdeasConfig',
     'drive_sync.apps.DriveSyncConfig',
     'dashboard.apps.DashboardConfig',
+    'activity.apps.ActivityConfig',
 ]
 
 MIDDLEWARE = [
@@ -47,6 +48,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'activity.context.ActivityActorMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'

@@ -276,9 +276,13 @@ def sync_tasks_to_db(project_id: str) -> dict:
     # Mark anything we've stored before but didn't see in this pull as completed.
     closed = 0
     if seen_ids:
-        closed = Task.objects.filter(
+        # save() per row (not .update()) so the activity feed sees each one.
+        for task in Task.objects.filter(
             provider=PROVIDER_TODOIST, status=0,
-        ).exclude(external_id__in=seen_ids).update(status=2)
+        ).exclude(external_id__in=seen_ids):
+            task.status = 2
+            task.save(update_fields=['status', 'last_synced'])
+            closed += 1
 
     logger.info(
         'Todoist sync: %d created, %d updated, %d closed locally',

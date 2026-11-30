@@ -26,6 +26,9 @@ python manage.py collectstatic --noinput
 # ./manage.py makemigrations app_name
 python manage.py migrate
 
+# Seed the dashboard activity feed from existing history (no-op after first run)
+python manage.py backfill_activity || true
+
 # Create the superuser (no-op if already exists)
 python manage.py createsuperuser --noinput 2>/dev/null || true
 

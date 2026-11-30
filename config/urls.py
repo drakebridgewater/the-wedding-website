@@ -17,6 +17,7 @@ urlpatterns = [
     path('vendors/', include('vendors.urls', namespace='vendors')),
     path('music/', include('music.urls', namespace='music')),
     path('drive/', include('drive_sync.urls', namespace='drive_sync')),
+    path('activity/', include('activity.urls', namespace='activity')),
     path('admin/', admin.site.urls),
     path('accounts/', include('django.contrib.auth.urls')),
 ]

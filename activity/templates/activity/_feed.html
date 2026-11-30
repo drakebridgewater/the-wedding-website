@@ -1,0 +1,80 @@
+{# Dashboard "Recent activity" section. Context: activity_items, activity_new_count, activity_filter, activity_filters, activity_limit #}
+<div id="activity" class="bg-white border border-stone-200 rounded-xl shadow-sm overflow-hidden mb-6">
+  <div class="flex flex-col sm:flex-row sm:items-center gap-2 px-5 py-4 border-b border-stone-100">
+    <div class="flex items-center gap-2">
+      <h2 class="text-sm font-semibold text-stone-700">Recent activity</h2>
+      {% if activity_new_count %}
+      <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+        {{ activity_new_count }} new since your last visit
+      </span>
+      {% endif %}
+    </div>
+    <nav class="sm:ml-auto flex flex-wrap gap-1.5" aria-label="Filter activity">
+      {% for key, label in activity_filters %}
+      <a href="?activity={{ key }}#activity"
+         class="px-2.5 py-1 rounded-full text-xs border transition-colors
+           {% if key == activity_filter %}bg-stone-800 text-white border-stone-800{% else %}bg-white text-stone-500 border-stone-200 hover:bg-stone-50{% endif %}">
+        {{ label }}
+      </a>
+      {% endfor %}
+    </nav>
+  </div>
+
+  {% if activity_items %}
+  <ul class="divide-y divide-stone-100">
+    {% for item in activity_items %}
+    {% with e=item.first %}
+    <li class="px-5 py-3 flex gap-3 {% if item.is_new %}bg-rose-50/40{% endif %}">
+      <span class="mt-0.5 shrink-0 inline-flex items-center justify-center w-20 px-2 py-0.5 rounded-full text-[11px] font-semibold border
+        {% if e.category == 'rsvp' %}bg-emerald-50 text-emerald-700 border-emerald-200
+        {% elif e.category == 'comment' %}bg-sky-50 text-sky-700 border-sky-200
+        {% elif e.category == 'gift' %}bg-rose-50 text-rose-700 border-rose-200
+        {% elif e.category == 'status' %}bg-amber-50 text-amber-700 border-amber-200
+        {% elif e.category == 'task' %}bg-indigo-50 text-indigo-700 border-indigo-200
+        {% elif e.category == 'vendor' %}bg-violet-50 text-violet-700 border-violet-200
+        {% elif e.category == 'budget' %}bg-teal-50 text-teal-700 border-teal-200
+        {% else %}bg-stone-50 text-stone-600 border-stone-200{% endif %}">
+        {{ e.get_category_display }}
+      </span>
+      <div class="min-w-0 flex-1">
+        <p class="text-sm text-stone-700">
+          {% if e.url %}<a href="{{ e.url }}" class="hover:underline">{{ item.summary }}</a>{% else %}{{ item.summary }}{% endif %}
+          {% if item.is_new %}<span class="ml-1 text-[10px] font-semibold uppercase tracking-wide text-rose-600">new</span>{% endif %}
+        </p>
+        {% if item.count > 1 %}
+        <details class="mt-1">
+          <summary class="text-xs text-stone-400 cursor-pointer hover:text-stone-600">Show all {{ item.count }}</summary>
+          <ul class="mt-1 space-y-0.5 text-xs text-stone-500">
+            {% for ev in item.events %}<li>{{ ev.summary }}</li>{% endfor %}
+          </ul>
+        </details>
+        {% elif e.detail %}
+        <p class="mt-1 text-xs text-stone-500 whitespace-pre-line line-clamp-4">{{ e.detail }}</p>
+        {% endif %}
+        <p class="mt-1 text-[11px] text-stone-400">
+          <time datetime="{{ e.created_at|date:'c' }}" class="js-local-time">{{ e.created_at|timesince }} ago</time>
+          {% if e.actor_type == 'staff' %}&middot; by {{ e.actor_name }}{% elif e.actor_type == 'system' and e.actor_name and e.actor_name != 'System' %}&middot; via {{ e.actor_name }}{% endif %}
+        </p>
+      </div>
+    </li>
+    {% endwith %}
+    {% endfor %}
+  </ul>
+  {% if activity_items|length >= activity_limit %}
+  <div class="px-5 py-3 border-t border-stone-100 text-center">
+    <a href="?activity={{ activity_filter }}&activity_limit={{ activity_limit|add:50 }}#activity" class="text-xs text-stone-500 hover:text-stone-700">Show more &darr;</a>
+  </div>
+  {% endif %}
+  {% else %}
+  <p class="px-5 py-6 text-sm text-stone-400 text-center">
+    {% if activity_filter %}Nothing in this category yet.{% else %}No activity yet. RSVPs, comments, gifts and status changes will show up here as they happen.{% endif %}
+  </p>
+  {% endif %}
+</div>
+<script>
+  // Show absolute local times on hover; server renders relative times in UTC.
+  document.querySelectorAll('#activity .js-local-time').forEach(function (el) {
+    var d = new Date(el.getAttribute('datetime'));
+    if (!isNaN(d)) el.title = d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  });
+</script>

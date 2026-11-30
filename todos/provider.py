@@ -16,7 +16,7 @@ from types import ModuleType
 
 from django.conf import settings
 
-from .models import PROVIDER_TICKTICK, PROVIDER_TODOIST
+from .models import PROVIDER_CHOICES, PROVIDER_TICKTICK, PROVIDER_TODOIST
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +60,12 @@ def get_projects() -> list:
 
 
 def sync_tasks_to_db(project_id: str) -> dict:
-    return get_provider_module().sync_tasks_to_db(project_id)
+    # Changes pulled from the remote system happened there, not by whoever
+    # loaded the page, so the activity feed credits the provider.
+    from activity.context import acting_as, system_actor
+    name = dict(PROVIDER_CHOICES).get(get_active_provider(), 'Task sync')
+    with acting_as(system_actor(name)):
+        return get_provider_module().sync_tasks_to_db(project_id)
 
 
 def create_task(title: str, project_id: str, **kwargs) -> dict:

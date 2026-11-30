@@ -18,8 +18,22 @@ def dashboard(request):
     from todos.models import Task
     from wedding.models import WeddingSettings
 
+    from activity.feed import FILTERS, VALID_FILTERS, build_feed
+
     wedding = WeddingSettings.get()
     today = date.today()
+
+    # --- Activity feed (separate section) ---
+    activity_filter = request.GET.get('activity', '')
+    if activity_filter not in VALID_FILTERS:
+        activity_filter = ''
+    try:
+        activity_limit = max(10, min(int(request.GET.get('activity_limit', 20)), 300))
+    except ValueError:
+        activity_limit = 20
+    activity_items, activity_new_count, _ = build_feed(
+        request.user, activity_filter, activity_limit, mark_seen=True,
+    )
 
     rsvp_deadline = wedding.rsvp_deadline
     rsvp_days_remaining = (rsvp_deadline - today).days if rsvp_deadline else None
@@ -209,6 +223,13 @@ def dashboard(request):
         'total_tasks': total_tasks,
         'completed_tasks': completed_tasks,
         'pending_tasks': pending_tasks,
+
+        # Activity feed
+        'activity_items': activity_items,
+        'activity_new_count': activity_new_count,
+        'activity_filter': activity_filter,
+        'activity_filters': FILTERS,
+        'activity_limit': activity_limit,
 
         # Drive sync
         'sync_sheet_names': [
